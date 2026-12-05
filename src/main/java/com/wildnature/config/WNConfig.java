@@ -131,6 +131,8 @@ public final class WNConfig {
     @Opt(cat = "addon", name = "Enable critter expansion") public boolean crittersEnabled = true;
     @Opt(cat = "addon", name = "Critter spawn radius", min = 12, max = 48) public int critterRadius = 28;
     @Opt(cat = "addon", name = "Critter spawn rate", min = 1, max = 100) public int critterSpawnRate = 40;
+    @Opt(cat = "addon", name = "Closest spawn distance", min = 1, max = 12) public int critterMinRadius = 3;
+    @Opt(cat = "addon", name = "Critters may appear in any biome") public boolean relaxedHabitat = true;
     @Opt(cat = "addon", name = "Global critter speed", min = 0.25, max = 3, step = 0.05) public double critterSpeed = 1.0;
     @Opt(cat = "addon", name = "Critter size", min = 0.3, max = 2, step = 0.1) public double critterSize = 1.0;
     @Opt(cat = "addon", name = "Fewer critters if Cosy Critters is installed") public boolean reduceWithCosyCritters = true;

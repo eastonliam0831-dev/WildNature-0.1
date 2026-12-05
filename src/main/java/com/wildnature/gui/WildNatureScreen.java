@@ -31,6 +31,7 @@ public final class WildNatureScreen extends Screen {
     private final Screen parent;
     private String cat = "overview";
     private int page = 0, pages = 1, contentBottom = 40, areaX = 156, areaW = 300;
+    private String status = "";
 
     public WildNatureScreen(Screen parent) {
         super(Component.literal("WildNature Ultimate"));
@@ -162,7 +163,7 @@ public final class WildNatureScreen extends Screen {
         switch (cat) {
             case "critters" -> total = Critters.DEFS.size();
             case "presets" -> total = Presets.ALL.size() + 1;
-            default -> total = WNConfig.optFields(cat).size();
+            default -> total = WNConfig.optFields(cat).size() + (cat.equals("addon") ? 1 : 0);
         }
         pages = Math.max(1, (total + rows - 1) / rows);
         page = Math.min(page, pages - 1);
@@ -215,8 +216,15 @@ public final class WildNatureScreen extends Screen {
             List<Field> fields = WNConfig.optFields(cat);
             int w = Math.min(areaW, 360);
             for (int i = from; i < to; i++) {
-                Field f = fields.get(i);
-                addOption(f, f.getAnnotation(Opt.class), areaX, y, w);
+                if (i < fields.size()) {
+                    Field f = fields.get(i);
+                    addOption(f, f.getAnnotation(Opt.class), areaX, y, w);
+                } else {
+                    addRenderableWidget(Button.builder(Component.literal(fit("Summon one of each critter near me", w)), b -> {
+                        int n = Critters.summon();
+                        status = n < 0 ? "Join a world first." : "Summoned " + n + " critters within a few blocks of you. Look low, near flowers, leaves and water.";
+                    }).bounds(areaX, y, w, 20).build());
+                }
                 y += ROW;
             }
         }
@@ -292,6 +300,12 @@ public final class WildNatureScreen extends Screen {
                     ty += 11;
                 }
                 ty += 3;
+            }
+        } else if (cat.equals("addon")) {
+            for (String part : wrap(status.isEmpty() ? "Tip: critters are small glowing dots with wing flaps. Use the summon button to see them right now." : status, areaW)) {
+                if (ty > limit) return;
+                g.text(this.font, part, areaX, ty, 0xFFBFE6AE, true);
+                ty += 11;
             }
         } else if (cat.equals("critters")) {
             for (String part : wrap("Per species: enable, max visible, speed, and when it appears.", areaW)) {

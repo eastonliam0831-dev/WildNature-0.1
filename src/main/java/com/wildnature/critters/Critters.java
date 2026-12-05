@@ -22,17 +22,19 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * WildNature: Cosy Critters Expansion.
+ * WildNature: Cosy Critters Expansion (v2).
  *
- * Small creatures simulated on the client and drawn as particles. They are not entities, so nothing is registered,
- * nothing is sent to a server and no existing Cosy Critters content can be overwritten or duplicated.
+ * Small creatures simulated on the client and drawn with particles: a body dot, an optional accent dot, and a pair
+ * of flapping wing dots oriented to the direction of travel. They are not entities, so nothing is registered,
+ * nothing is sent to a server and Cosy Critters content is never touched.
  */
 public final class Critters {
-    public enum Style { FLY_FLOWER, FLY_WATER, FLY_FLOAT, CRAWL, HOP, SWIM, GLOW_CAVE }
+    public enum Style { FLY_FLOWER, FLY_WATER, FLY_FLOAT, CRAWL, HOP, SWIM, SKATE, GLOW_CAVE }
 
-    public record Def(String id, String name, int color, float size, Style style, TimeMode time, int max,
-                      double speed, boolean needsFlowers, boolean prefersLeaves, boolean rainSensitive,
-                      boolean glow, Predicate<Holder<Biome>> habitat) { }
+    /** color = body dot, accent = second dot behind the body (0 = none), wing = wing dots (0 = none). */
+    public record Def(String id, String name, int color, int accent, int wing, float size, Style style,
+                      TimeMode time, int max, double speed, boolean needsFlowers, boolean prefersLeaves,
+                      boolean rainSensitive, boolean glow, boolean needsRain, Predicate<Holder<Biome>> habitat) { }
 
     public static final List<Def> DEFS = new ArrayList<>();
 
@@ -42,27 +44,43 @@ public final class Critters {
     }
     private static Predicate<Holder<Biome>> notFrozen() { return b -> !Env.snowy(b) && !Env.arid(b); }
 
+    private static void add(String id, String name, int color, int accent, int wing, float size, Style style,
+                            TimeMode time, int max, double speed, boolean flowers, boolean leaves, boolean rainSens,
+                            boolean glow, boolean needsRain, Predicate<Holder<Biome>> hab) {
+        DEFS.add(new Def(id, name, color, accent, wing, size, style, time, max, speed, flowers, leaves, rainSens, glow, needsRain, hab));
+    }
+
     static {
-        DEFS.add(new Def("monarch", "Monarch Butterfly", 0xE8751A, 0.55f, Style.FLY_FLOWER, TimeMode.DAY, 6, 0.9, true, false, true, false, flowery()));
-        DEFS.add(new Def("blue_butterfly", "Blue Butterfly", 0x3C8CFF, 0.5f, Style.FLY_FLOWER, TimeMode.DAY, 6, 0.9, true, false, true, false, flowery()));
-        DEFS.add(new Def("yellow_butterfly", "Yellow Butterfly", 0xF5E04A, 0.5f, Style.FLY_FLOWER, TimeMode.DAY, 6, 0.9, true, false, true, false, flowery()));
-        DEFS.add(new Def("firefly", "Firefly", 0xC8FF5A, 0.5f, Style.FLY_FLOAT, TimeMode.NIGHT, 10, 0.35, false, false, false, true, b -> Env.forest(b) || Env.swamp(b) || Env.meadow(b)));
-        DEFS.add(new Def("ladybug", "Ladybug", 0xD92B2B, 0.3f, Style.CRAWL, TimeMode.DAY, 5, 0.25, false, true, true, false, notFrozen()));
-        DEFS.add(new Def("honeybee", "Honeybee", 0xF2B825, 0.4f, Style.FLY_FLOWER, TimeMode.DAY, 5, 1.4, true, false, true, false, flowery()));
-        DEFS.add(new Def("bumblebee", "Bumblebee", 0xC98A12, 0.5f, Style.FLY_FLOWER, TimeMode.DAY, 4, 1.1, true, false, true, false, flowery()));
-        DEFS.add(new Def("dragonfly", "Dragonfly", 0x2FB5C9, 0.4f, Style.FLY_WATER, TimeMode.DAY, 5, 1.5, false, false, true, false, notFrozen()));
-        DEFS.add(new Def("damselfly", "Damselfly", 0x2C6FD6, 0.3f, Style.FLY_WATER, TimeMode.DAY, 5, 1.2, false, false, true, false, notFrozen()));
-        DEFS.add(new Def("mantis", "Praying Mantis", 0x6DBE45, 0.4f, Style.CRAWL, TimeMode.DAY, 3, 0.2, false, true, true, false, notFrozen()));
-        DEFS.add(new Def("grasshopper", "Grasshopper", 0x8BC34A, 0.35f, Style.HOP, TimeMode.DAY, 5, 1.0, false, false, true, false, b -> Env.meadow(b) || Env.forest(b)));
-        DEFS.add(new Def("cricket", "Cricket", 0x3B2F20, 0.3f, Style.HOP, TimeMode.NIGHT, 5, 0.9, false, false, true, false, notFrozen()));
-        DEFS.add(new Def("caterpillar", "Caterpillar", 0x9ACD32, 0.4f, Style.CRAWL, TimeMode.DAY, 4, 0.12, false, true, true, false, notFrozen()));
-        DEFS.add(new Def("snail", "Snail", 0xA67C52, 0.4f, Style.CRAWL, TimeMode.BOTH, 3, 0.06, false, false, false, false, notFrozen()));
-        DEFS.add(new Def("garden_spider", "Garden Spider", 0x4A3B2A, 0.3f, Style.CRAWL, TimeMode.BOTH, 3, 0.2, false, true, false, false, notFrozen()));
-        DEFS.add(new Def("ant", "Ant", 0x1A1A1A, 0.2f, Style.CRAWL, TimeMode.DAY, 6, 0.3, false, false, true, false, notFrozen()));
-        DEFS.add(new Def("beetle", "Beetle", 0x1E5D4B, 0.35f, Style.CRAWL, TimeMode.BOTH, 4, 0.15, false, false, false, false, notFrozen()));
-        DEFS.add(new Def("glowworm", "Glowworm", 0x7FFFD4, 0.35f, Style.GLOW_CAVE, TimeMode.BOTH, 8, 0.0, false, false, false, true, any()));
-        DEFS.add(new Def("moth", "Moth", 0xC9B79C, 0.4f, Style.FLY_FLOAT, TimeMode.NIGHT, 5, 0.6, false, false, false, false, notFrozen()));
-        DEFS.add(new Def("shrimp", "Freshwater Shrimp", 0xF08A7A, 0.25f, Style.SWIM, TimeMode.BOTH, 5, 0.1, false, false, false, false, b -> Env.swamp(b) || b.is(net.minecraft.tags.BiomeTags.IS_RIVER) || Env.forest(b) || Env.meadow(b)));
+        final TimeMode D = TimeMode.DAY, N = TimeMode.NIGHT, B = TimeMode.BOTH;
+        // butterflies: dark body, coloured wings
+        add("monarch", "Monarch Butterfly", 0x2A1A10, 0, 0xE8751A, 0.55f, Style.FLY_FLOWER, D, 8, 0.9, true, false, true, false, false, flowery());
+        add("blue_butterfly", "Blue Butterfly", 0x1A2A40, 0, 0x3C8CFF, 0.5f, Style.FLY_FLOWER, D, 8, 0.9, true, false, true, false, false, flowery());
+        add("yellow_butterfly", "Yellow Butterfly", 0x3A3010, 0, 0xF5E04A, 0.5f, Style.FLY_FLOWER, D, 8, 0.9, true, false, true, false, false, flowery());
+        add("firefly", "Firefly", 0xC8FF5A, 0, 0, 0.5f, Style.FLY_FLOAT, N, 12, 0.35, false, false, false, true, false, b -> Env.forest(b) || Env.swamp(b) || Env.meadow(b));
+        add("ladybug", "Ladybug", 0xD92B2B, 0x1A1A1A, 0, 0.3f, Style.CRAWL, D, 6, 0.25, false, true, true, false, false, notFrozen());
+        add("honeybee", "Honeybee", 0xF2B825, 0x1A1A1A, 0xEAF6FF, 0.4f, Style.FLY_FLOWER, D, 6, 1.4, true, false, true, false, false, flowery());
+        add("bumblebee", "Bumblebee", 0xC98A12, 0x1A1A1A, 0xE0EEFA, 0.5f, Style.FLY_FLOWER, D, 5, 1.1, true, false, true, false, false, flowery());
+        add("dragonfly", "Dragonfly", 0x2FB5C9, 0x1D7F94, 0xDDF4FF, 0.4f, Style.FLY_WATER, D, 6, 1.5, false, false, true, false, false, notFrozen());
+        add("damselfly", "Damselfly", 0x2C6FD6, 0x1B4C9A, 0xDDF4FF, 0.3f, Style.FLY_WATER, D, 6, 1.2, false, false, true, false, false, notFrozen());
+        add("mantis", "Praying Mantis", 0x6DBE45, 0x4C8F2E, 0, 0.4f, Style.CRAWL, D, 4, 0.2, false, true, true, false, false, notFrozen());
+        add("grasshopper", "Grasshopper", 0x8BC34A, 0x5E8C2A, 0xD8E8B0, 0.35f, Style.HOP, D, 6, 1.0, false, false, true, false, false, b -> Env.meadow(b) || Env.forest(b));
+        add("cricket", "Cricket", 0x3B2F20, 0x241A10, 0, 0.3f, Style.HOP, N, 6, 0.9, false, false, true, false, false, notFrozen());
+        add("caterpillar", "Caterpillar", 0x9ACD32, 0x6FA020, 0, 0.4f, Style.CRAWL, D, 5, 0.12, false, true, true, false, false, notFrozen());
+        add("snail", "Snail", 0xA67C52, 0xD8C8A8, 0, 0.4f, Style.CRAWL, B, 4, 0.06, false, false, false, false, false, notFrozen());
+        add("garden_spider", "Garden Spider", 0x4A3B2A, 0x2A1F14, 0, 0.3f, Style.CRAWL, B, 4, 0.2, false, true, false, false, false, notFrozen());
+        add("ant", "Ant", 0x1A1A1A, 0x2E2E2E, 0, 0.2f, Style.CRAWL, D, 8, 0.3, false, false, true, false, false, notFrozen());
+        add("beetle", "Beetle", 0x1E5D4B, 0x3FBF9A, 0, 0.35f, Style.CRAWL, B, 5, 0.15, false, false, false, false, false, notFrozen());
+        add("glowworm", "Glowworm", 0x7FFFD4, 0, 0, 0.35f, Style.GLOW_CAVE, B, 10, 0.0, false, false, false, true, false, any());
+        add("moth", "Moth", 0x8A7A62, 0, 0xC9B79C, 0.4f, Style.FLY_FLOAT, N, 6, 0.6, false, false, false, false, false, notFrozen());
+        add("shrimp", "Freshwater Shrimp", 0xF08A7A, 0xD0605A, 0, 0.25f, Style.SWIM, B, 6, 0.1, false, false, false, false, false,
+                b -> Env.swamp(b) || b.is(net.minecraft.tags.BiomeTags.IS_RIVER) || Env.forest(b) || Env.meadow(b));
+        // v2 additions
+        add("luna_moth", "Luna Moth", 0xF2F2E0, 0xE8E8D0, 0xB8F5C8, 0.6f, Style.FLY_FLOAT, N, 4, 0.5, false, false, true, false, false, b -> Env.forest(b) || Env.jungle(b) || Env.swamp(b));
+        add("tree_frog", "Tree Frog", 0x3FBF4A, 0xF5F5C0, 0, 0.45f, Style.HOP, B, 4, 0.8, false, false, false, false, false, b -> Env.swamp(b) || Env.jungle(b) || Env.forest(b));
+        add("water_strider", "Water Strider", 0x8EA3B5, 0x5C7185, 0, 0.3f, Style.SKATE, D, 6, 0.5, false, false, true, false, false, notFrozen());
+        add("earthworm", "Earthworm", 0xD9908C, 0xB86F6B, 0, 0.3f, Style.CRAWL, B, 4, 0.05, false, false, false, false, true, notFrozen());
+        add("cicada", "Cicada", 0x6B8E23, 0x4A6418, 0xCFE8C0, 0.4f, Style.CRAWL, D, 4, 0.1, false, true, true, false, false, b -> Env.forest(b) || Env.jungle(b) || Env.meadow(b));
+        add("centipede", "Centipede", 0x8B3A1E, 0xC96A3A, 0, 0.3f, Style.CRAWL, N, 3, 0.25, false, false, false, false, false, notFrozen());
     }
 
     /** True if a Cosy Critters mod is installed (id is checked loosely, since the id is not guaranteed). */
@@ -83,15 +101,27 @@ public final class Critters {
 
     // ================================================================== simulation
     private static final class C {
-        Def d; double x, y, z, tx, ty, tz, vx, vy, vz, phase, ax, az, ay;
+        Def d; double x, y, z, tx, ty, tz, vx, vy, vz, phase, ax, ay, az, hx = 1, hz = 0;
         int state, timer, life;
-        boolean landing;
+        boolean landing, force;
     }
     private static final int MOVE = 0, REST = 1, AIR = 2;
     private static final List<C> LIST = new ArrayList<>();
+    /** Particles are tiny at their natural size; this makes critters easy to spot. */
+    private static final double SIZE_BOOST = 2.4;
 
     public static void clear() { LIST.clear(); }
     public static int activeCount() { return LIST.size(); }
+
+    private static boolean rainOk(Def d) {
+        boolean wet = Env.raining || Env.thundering;
+        if (d.needsRain()) return wet;
+        return !(d.rainSensitive() && wet);
+    }
+
+    private static boolean timeOk(TimeMode m) {
+        return m == TimeMode.BOTH || (m == TimeMode.DAY && Env.day) || (m == TimeMode.NIGHT && Env.night);
+    }
 
     public static void tick() {
         WNConfig c = WNConfig.I;
@@ -106,99 +136,134 @@ public final class Critters {
             C k = it.next();
             SpeciesConfig sc = cfg(k.d);
             double dx = k.x - Env.px, dz = k.z - Env.pz;
-            boolean timeBad = !timeOk(sc.time);
-            k.life -= dt * (timeBad ? 20 : 1) * (k.d.rainSensitive() && (Env.raining || Env.thundering) ? 15 : 1);
+            int drain = 1;
+            if (!k.force) {
+                if (!timeOk(sc.time)) drain *= 20;
+                if (!rainOk(k.d)) drain *= 15;
+            }
+            k.life -= dt * drain;
             if (!sc.enabled || k.life <= 0 || dx * dx + dz * dz > Math.pow(c.critterRadius + 8, 2)) {
                 it.remove();
                 continue;
             }
-            step(k, sc.speed * global, dt, c);
+            double ox = k.x, oz = k.z;
+            behave(k, sc.speed * global, dt, c);
+            double mx = k.x - ox, mz = k.z - oz, len = Math.sqrt(mx * mx + mz * mz);
+            if (len > 1e-4) { k.hx = mx / len; k.hz = mz / len; }
             counts[DEFS.indexOf(k.d)]++;
         }
 
-        // spawn
-        if (Env.rng.nextDouble() < c.critterSpawnRate / 100.0 * 0.5) {
+        // spawn: several quick attempts while the population is thin so critters appear soon after you arrive
+        int attempts = LIST.size() < 8 ? 3 : 1;
+        for (int a = 0; a < attempts; a++) {
+            if (Env.rng.nextDouble() >= c.critterSpawnRate / 100.0 * 0.8) continue;
             Def d = DEFS.get(Env.rng.nextInt(DEFS.size()));
             SpeciesConfig sc = cfg(d);
-            if (sc.enabled && timeOk(sc.time)) {
-                double overlap = (COSY && c.reduceWithCosyCritters) ? c.cosyOverlapPercent / 100.0 : 1.0;
-                int cap = (int) Math.round(sc.max * overlap);
-                if (counts[DEFS.indexOf(d)] < cap && !(d.rainSensitive() && (Env.raining || Env.thundering))) {
-                    trySpawn(d, c);
-                }
-            }
+            if (!sc.enabled || !timeOk(sc.time) || !rainOk(d)) continue;
+            double overlap = (COSY && c.reduceWithCosyCritters) ? c.cosyOverlapPercent / 100.0 : 1.0;
+            int cap = (int) Math.round(sc.max * overlap);
+            if (counts[DEFS.indexOf(d)] >= cap) continue;
+            trySpawn(d, c);
         }
-    }
-
-    private static boolean timeOk(TimeMode m) {
-        return m == TimeMode.BOTH || (m == TimeMode.DAY && Env.day) || (m == TimeMode.NIGHT && Env.night);
     }
 
     private static void trySpawn(Def d, WNConfig c) {
         RandomSource r = Env.rng;
-        int R = c.critterRadius;
-        for (int attempt = 0; attempt < 6; attempt++) {
-            int x = (int) Math.floor(Env.px) + r.nextInt(R * 2 + 1) - R;
-            int z = (int) Math.floor(Env.pz) + r.nextInt(R * 2 + 1) - R;
-            if (Math.abs(x - Env.px) < 4 && Math.abs(z - Env.pz) < 4) continue;
-            if (!Env.level.hasChunkAt(new BlockPos(x, 64, z))) continue;
-            int top = Env.topY(x, z), gy = Env.groundY(x, z);
-            Holder<Biome> b = Env.biomeAt(x, gy, z);
-            if (!d.habitat().test(b)) continue;
+        int min = Math.max(1, c.critterMinRadius);
+        int max = Math.max(min + 1, c.critterRadius);
+        for (int attempt = 0; attempt < 8; attempt++) {
+            double ang = r.nextDouble() * Math.PI * 2;
+            double u = r.nextDouble();
+            double dist = min + (max - min) * u * u;   // biased toward the player
+            int x = (int) Math.floor(Env.px + Math.cos(ang) * dist);
+            int z = (int) Math.floor(Env.pz + Math.sin(ang) * dist);
+            if (spawnAt(d, x, z, false, c)) return;
+        }
+    }
 
-            C k = new C();
-            k.d = d; k.life = 600 + r.nextInt(1800); k.phase = r.nextDouble() * 6.28;
-            switch (d.style()) {
-                case FLY_FLOWER -> {
-                    double[] f = findFlower(x, gy, z, 8);
-                    if (f == null && d.needsFlowers()) continue;
-                    if (f != null) { x = (int) Math.floor(f[0]); z = (int) Math.floor(f[2]); gy = Env.groundY(x, z); }
-                    k.x = x + 0.5; k.y = gy + 1.0 + r.nextDouble() * 1.5; k.z = z + 0.5;
-                }
-                case FLY_WATER -> {
-                    boolean found = false;
-                    for (int i = 0; i < 10 && !found; i++) {
-                        int wx = x + r.nextInt(17) - 8, wz = z + r.nextInt(17) - 8;
-                        int wy = Env.topY(wx, wz) - 1;
-                        if (Env.level.getFluidState(Env.P.set(wx, wy, wz)).is(FluidTags.WATER)) {
-                            k.x = wx + 0.5; k.y = wy + 1.2; k.z = wz + 0.5; found = true;
-                        }
+    /** Debug/finding aid: puts one of every enabled species within a few blocks of the player. Returns how many. */
+    public static int summon() {
+        if (Env.level == null || Env.player == null || Env.rng == null) return -1;
+        WNConfig c = WNConfig.I;
+        int n = 0;
+        for (Def d : DEFS) {
+            if (!cfg(d).enabled) continue;
+            for (int a = 0; a < 10; a++) {
+                double ang = Env.rng.nextDouble() * Math.PI * 2, dist = 3 + Env.rng.nextDouble() * 4;
+                int x = (int) Math.floor(Env.px + Math.cos(ang) * dist);
+                int z = (int) Math.floor(Env.pz + Math.sin(ang) * dist);
+                if (spawnAt(d, x, z, true, c)) { n++; break; }
+            }
+        }
+        return n;
+    }
+
+    private static boolean spawnAt(Def d, int x, int z, boolean force, WNConfig c) {
+        RandomSource r = Env.rng;
+        if (!Env.level.hasChunkAt(new BlockPos(x, 64, z))) return false;
+        int top = Env.topY(x, z), gy = Env.groundY(x, z);
+        Holder<Biome> b = Env.biomeAt(x, gy, z);
+        if (!force && !c.relaxedHabitat && !d.habitat().test(b)) return false;
+
+        C k = new C();
+        k.d = d; k.force = force; k.phase = r.nextDouble() * 6.28;
+        k.life = force ? 3000 : 600 + r.nextInt(1800);
+        boolean strict = !force && !c.relaxedHabitat;
+        switch (d.style()) {
+            case FLY_FLOWER -> {
+                double[] f = findFlower(x, gy, z, 8);
+                if (f == null && d.needsFlowers() && strict) return false;
+                if (f != null) { x = (int) Math.floor(f[0]); z = (int) Math.floor(f[2]); gy = Env.groundY(x, z); }
+                k.x = x + 0.5; k.y = gy + 1.0 + r.nextDouble() * 1.5; k.z = z + 0.5;
+            }
+            case FLY_WATER, SKATE -> {
+                boolean found = false;
+                for (int i = 0; i < 12 && !found; i++) {
+                    int wx = x + r.nextInt(17) - 8, wz = z + r.nextInt(17) - 8;
+                    int wy = Env.topY(wx, wz) - 1;
+                    if (Env.level.getFluidState(Env.P.set(wx, wy, wz)).is(FluidTags.WATER)) {
+                        k.x = wx + 0.5; k.z = wz + 0.5;
+                        k.y = d.style() == Style.SKATE ? wy + 0.92 : wy + 1.2;
+                        found = true;
                     }
-                    if (!found) continue;
                 }
-                case FLY_FLOAT -> { k.x = x + 0.5; k.y = gy + 0.8 + r.nextDouble() * 2.5; k.z = z + 0.5; }
-                case CRAWL -> {
-                    double[] p = d.prefersLeaves() ? findLeafTop(x, gy, z) : null;
-                    if (p != null) { k.x = p[0]; k.y = p[1]; k.z = p[2]; }
-                    else {
-                        if (Env.level.getFluidState(Env.P.set(x, gy - 1, z)).is(FluidTags.WATER)) continue;
-                        k.x = x + 0.5; k.y = gy + 0.05; k.z = z + 0.5;
-                    }
-                }
-                case HOP -> {
-                    if (Env.level.getFluidState(Env.P.set(x, gy - 1, z)).is(FluidTags.WATER)) continue;
+                if (!found) return false;
+            }
+            case FLY_FLOAT -> { k.x = x + 0.5; k.y = gy + 0.8 + r.nextDouble() * 2.5; k.z = z + 0.5; }
+            case CRAWL -> {
+                double[] p = d.prefersLeaves() ? findLeafTop(x, gy, z) : null;
+                if (p != null) { k.x = p[0]; k.y = p[1]; k.z = p[2]; }
+                else {
+                    if (Env.level.getFluidState(Env.P.set(x, gy - 1, z)).is(FluidTags.WATER)) return false;
                     k.x = x + 0.5; k.y = gy + 0.05; k.z = z + 0.5;
                 }
-                case SWIM -> {
-                    int wy = top - 1;
-                    if (!Env.level.getFluidState(Env.P.set(x, wy, z)).is(FluidTags.WATER)) continue;
-                    int floor = Env.level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
-                    if (wy - floor > 4) continue;   // freshwater shrimp live in shallows
-                    k.x = x + 0.5; k.y = floor + 0.15; k.z = z + 0.5;
-                }
-                case GLOW_CAVE -> {
+            }
+            case HOP -> {
+                if (Env.level.getFluidState(Env.P.set(x, gy - 1, z)).is(FluidTags.WATER)) return false;
+                k.x = x + 0.5; k.y = gy + 0.05; k.z = z + 0.5;
+            }
+            case SWIM -> {
+                int wy = top - 1;
+                if (!Env.level.getFluidState(Env.P.set(x, wy, z)).is(FluidTags.WATER)) return false;
+                int floor = Env.level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
+                if (wy - floor > 4) return false;   // freshwater shrimp live in shallows
+                k.x = x + 0.5; k.y = floor + 0.15; k.z = z + 0.5;
+            }
+            case GLOW_CAVE -> {
+                if (force) { k.x = x + 0.5; k.y = Env.py + 1.6; k.z = z + 0.5; }
+                else {
                     int y = (int) Math.floor(Env.py) + r.nextInt(17) - 8;
                     BlockPos p = new BlockPos(x, y, z);
-                    if (!Env.level.getBlockState(p).isAir()) continue;
-                    if (!Env.level.getBlockState(p.above()).isSolid()) continue;
-                    if (Env.level.getMaxLocalRawBrightness(p) > 3) continue;
+                    if (!Env.level.getBlockState(p).isAir()) return false;
+                    if (!Env.level.getBlockState(p.above()).isSolid()) return false;
+                    if (Env.level.getMaxLocalRawBrightness(p) > 3) return false;
                     k.x = x + 0.5; k.y = y + 0.85; k.z = z + 0.5;
                 }
             }
-            k.ax = k.x; k.ay = k.y; k.az = k.z; k.tx = k.x; k.ty = k.y; k.tz = k.z;
-            LIST.add(k);
-            return;
         }
+        k.ax = k.x; k.ay = k.y; k.az = k.z; k.tx = k.x; k.ty = k.y; k.tz = k.z;
+        LIST.add(k);
+        return true;
     }
 
     private static double[] findFlower(int cx, int cy, int cz, int range) {
@@ -234,23 +299,43 @@ public final class Critters {
         return false;
     }
 
-    private static void emit(C k, double size, WNConfig c) {
-        double sz = size * c.critterSize;
-        if (k.d.glow() && k.d.style() == Style.FLY_FLOAT) {
-            Budget.emit(ParticleTypes.FIREFLY, k.x, k.y, k.z, 0, 0, 0);
-            return;
-        }
-        Budget.emit(new DustParticleOptions(k.d.color(), (float) Math.max(0.1, sz)), k.x, k.y, k.z, 0, 0, 0);
+    // ------------------------------------------------------------------ drawing
+    private static DustParticleOptions dust(int rgb, double size) {
+        return new DustParticleOptions(rgb, (float) Math.max(0.2, Math.min(4.0, size)));
     }
 
-    private static void step(C k, double speed, int dt, WNConfig c) {
+    /** Body dot, accent dot behind it, and a wing pair across the direction of travel. flap in 0..1. */
+    private static void emit(C k, double flap, WNConfig c) {
+        Def d = k.d;
+        double base = Math.max(0.5, d.size() * SIZE_BOOST * c.critterSize);
+        if (d.glow() && d.style() == Style.FLY_FLOAT) {
+            Budget.emit(ParticleTypes.FIREFLY, k.x, k.y, k.z, 0, 0, 0);
+            Budget.emit(dust(0xCCFF66, base * 0.9), k.x, k.y, k.z, 0, 0, 0);
+            return;
+        }
+        Budget.emit(dust(d.color(), base), k.x, k.y, k.z, 0, 0, 0);
+        if (d.accent() != 0) {
+            Budget.emit(dust(d.accent(), base * 0.75), k.x - k.hx * 0.12 * base, k.y, k.z - k.hz * 0.12 * base, 0, 0, 0);
+        }
+        if (d.wing() != 0) {
+            double w = base * (0.55 + 0.45 * flap);
+            double off = (0.07 + 0.09 * flap) * Math.max(1.0, base);
+            double px = -k.hz * off, pz = k.hx * off;
+            Budget.emit(dust(d.wing(), w), k.x + px, k.y + 0.03, k.z + pz, 0, 0, 0);
+            Budget.emit(dust(d.wing(), w), k.x - px, k.y + 0.03, k.z - pz, 0, 0, 0);
+        }
+    }
+
+    // ------------------------------------------------------------------ behaviours
+    private static void behave(C k, double speed, int dt, WNConfig c) {
         RandomSource r = Env.rng;
         k.phase += 0.35 * dt;
+        double flapFast = 0.35 + 0.65 * Math.abs(Math.sin(k.phase * 3));
         switch (k.d.style()) {
             case FLY_FLOWER -> {
                 if (k.state == REST) {
                     k.timer -= dt;
-                    if (k.timer % 5 < dt) emit(k, k.d.size(), c);
+                    if (k.timer % 5 < dt) emit(k, 0.2, c);
                     if (k.timer <= 0) k.state = MOVE;
                     return;
                 }
@@ -265,12 +350,12 @@ public final class Critters {
                 }
                 k.x += Math.cos(k.phase * 3) * 0.02 * dt;
                 k.y += Math.sin(k.phase * 2) * 0.03 * dt;
-                emit(k, (float) (k.d.size() * (0.6 + 0.5 * Math.abs(Math.sin(k.phase * 3)))), c);
+                emit(k, flapFast, c);
             }
             case FLY_WATER -> {
                 if (k.state == REST) {
                     k.timer -= dt;
-                    if (k.timer % 6 < dt) emit(k, k.d.size(), c);
+                    if (k.timer % 6 < dt) emit(k, 0.3, c);
                     if (k.timer <= 0) k.state = MOVE;
                     return;
                 }
@@ -286,7 +371,7 @@ public final class Critters {
                 }
                 k.x += (r.nextDouble() - 0.5) * 0.05 * dt;
                 k.z += (r.nextDouble() - 0.5) * 0.05 * dt;
-                emit(k, k.d.size(), c);
+                emit(k, flapFast, c);
             }
             case FLY_FLOAT -> {
                 if (moveToward(k, speed) || r.nextInt(100) == 0) {
@@ -294,14 +379,13 @@ public final class Critters {
                     k.ty = Env.groundY((int) Math.floor(k.tx), (int) Math.floor(k.tz)) + 0.8 + r.nextDouble() * 2.5;
                 }
                 k.y += Math.sin(k.phase) * 0.01 * dt;
-                // glow cycle: blink on and off
                 boolean on = !k.d.glow() || Math.sin(k.phase * 0.6) > 0.2;
-                if (on && Env.tick % (k.d.glow() ? 6 : 1) < dt) emit(k, (float) (k.d.size() * (0.7 + 0.4 * Math.abs(Math.sin(k.phase * 4)))), c);
+                if (on && Env.tick % (k.d.glow() ? 6 : 1) < dt) emit(k, flapFast, c);
             }
             case CRAWL -> {
                 if (k.state == REST) {
                     k.timer -= dt;
-                    if (k.timer % 8 < dt) emit(k, k.d.size(), c);
+                    if (k.timer % 8 < dt) emit(k, 0.1, c);
                     if (k.timer <= 0) k.state = MOVE;
                     return;
                 }
@@ -314,20 +398,21 @@ public final class Critters {
                         k.ty = Env.groundY((int) Math.floor(k.tx), (int) Math.floor(k.tz)) + 0.05;
                     }
                 }
-                if (Env.tick % 3 < dt) emit(k, k.d.size(), c);
+                if (Env.tick % 3 < dt) emit(k, 0.1, c);
             }
             case HOP -> {
                 if (k.state == AIR) {
                     k.x += k.vx * dt; k.z += k.vz * dt; k.y += k.vy * dt; k.vy -= 0.08 * dt;
                     int g = Env.groundY((int) Math.floor(k.x), (int) Math.floor(k.z));
                     if (k.y <= g + 0.05) { k.y = g + 0.05; k.state = MOVE; k.timer = 15 + r.nextInt(50); }
-                    emit(k, k.d.size(), c);
+                    emit(k, 1.0, c);
                 } else {
                     k.timer -= dt;
-                    if (k.timer % 10 < dt) emit(k, k.d.size(), c);
+                    if (k.timer % 10 < dt) emit(k, 0.1, c);
                     if (k.timer <= 0) {
                         double a = r.nextDouble() * Math.PI * 2, sp = (0.1 + r.nextDouble() * 0.12) * Math.max(0.3, speed / dt);
                         k.vx = Math.cos(a) * sp; k.vz = Math.sin(a) * sp; k.vy = 0.3;
+                        k.hx = Math.cos(a); k.hz = Math.sin(a);
                         k.state = AIR;
                     }
                 }
@@ -342,13 +427,28 @@ public final class Critters {
                     }
                 }
                 if (Env.tick % 2 < dt && Env.level.getFluidState(Env.P.set((int) Math.floor(k.x), (int) Math.floor(k.y), (int) Math.floor(k.z))).is(FluidTags.WATER)) {
-                    emit(k, k.d.size(), c);
+                    emit(k, 0.1, c);
                 }
+            }
+            case SKATE -> {
+                // water strider: glides on the surface and darts to a new spot every so often
+                if (moveToward(k, speed) || r.nextInt(50) == 0) {
+                    for (int i = 0; i < 6; i++) {
+                        double nx = k.x + r.nextInt(7) - 3, nz = k.z + r.nextInt(7) - 3;
+                        int bx = (int) Math.floor(nx), bz = (int) Math.floor(nz);
+                        int wy = Env.topY(bx, bz) - 1;
+                        if (Env.level.getFluidState(Env.P.set(bx, wy, bz)).is(FluidTags.WATER)) {
+                            k.tx = nx; k.tz = nz; k.ty = wy + 0.92;
+                            break;
+                        }
+                    }
+                }
+                emit(k, 0.1, c);
             }
             case GLOW_CAVE -> {
                 if (Env.tick % 4 < dt) {
                     double pulse = 0.6 + 0.4 * Math.sin(k.phase * 0.5);
-                    emit(k, (float) (k.d.size() * pulse), c);
+                    emit(k, pulse, c);
                 }
             }
         }
