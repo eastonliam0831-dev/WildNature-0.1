@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "wildnature",
+  "version": "${version}",
+  "name": "WildNature Ultimate",
+  "description": "Client-side nature overhaul: falling leaves, pollen, living water effects, fireflies, seasons, ambient sounds and a small-critter expansion, all configurable through Mod Menu.",
+  "authors": ["WildNature contributors"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.wildnature.WildNatureClient"],
+    "modmenu": ["com.wildnature.gui.WildNatureModMenu"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*",
+    "cosycritters": "*"
+  },
+  "custom": {
+    "modmenu": {
+      "badges": ["client"]
+    }
+  }
+}
