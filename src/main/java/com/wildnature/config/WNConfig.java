@@ -31,6 +31,7 @@ public final class WNConfig {
 
     public enum Season { AUTO, SPRING, SUMMER, AUTUMN, WINTER }
     public enum TimeMode { DAY, NIGHT, BOTH }
+    public enum CritterLook { MODELS_3D, PARTICLES_2D }
 
     public static final class SpeciesConfig {
         public boolean enabled = true;
@@ -134,8 +135,8 @@ public final class WNConfig {
     @Opt(cat = "addon", name = "Closest spawn distance", min = 1, max = 12) public int critterMinRadius = 3;
     @Opt(cat = "addon", name = "Critters may appear in any biome") public boolean relaxedHabitat = true;
     @Opt(cat = "addon", name = "Global critter speed", min = 0.25, max = 3, step = 0.05) public double critterSpeed = 1.0;
-    @Opt(cat = "addon", name = "Critter size", min = 0.3, max = 4, step = 0.1) public double critterSize = 1.0;
-    @Opt(cat = "addon", name = "Use 3D models (off = particle dots)") public boolean useModels = true;
+    @Opt(cat = "addon", name = "Critter size", min = 0.1, max = 4, step = 0.05) public double critterSize = 1.0;
+    @Opt(cat = "addon", name = "Critter look (3D / 2D)") public CritterLook critterLook = CritterLook.MODELS_3D;
     @Opt(cat = "addon", name = "Fewer critters if Cosy Critters is installed") public boolean reduceWithCosyCritters = true;
     @Opt(cat = "addon", name = "Cosy Critters overlap %", min = 10, max = 100) public int cosyOverlapPercent = 60;
 

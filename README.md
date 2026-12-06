@@ -1,13 +1,10 @@
-# WildNature 3D critters (drop-in)
+# WildNature: smaller critters + 2D/3D switch
 
-Merge the `src` folder into your repo (replace files when asked):
+Replace these two files in your repo, commit, let Actions rebuild:
+- src/main/java/com/wildnature/critters/Critters.java
+- src/main/java/com/wildnature/config/WNConfig.java
 
-NEW   src/main/java/com/wildnature/critters/entity/*   (CritterEntity, CritterTypes, CritterPlan, CritterMain)
-NEW   src/main/java/com/wildnature/critters/client/*   (CritterModel, CritterRenderer, CritterRenderState, CritterClient)
-NEW   src/main/resources/assets/wildnature/textures/entity/critter/*.png   (26 textures)
-REPLACE src/main/java/com/wildnature/critters/Critters.java
-REPLACE src/main/java/com/wildnature/config/WNConfig.java
-REPLACE src/main/java/com/wildnature/WildNatureClient.java
-REPLACE src/main/resources/fabric.mod.json
-
-The menu files from the earlier zips stay as they are. If anything fails to compile, send me the Actions error log.
+Menu: Cosy Critters Addon page
+- "Critter look (3D / 2D)": click to switch between MODELS_3D and PARTICLES_2D (applies instantly).
+- "Critter size": now 0.10 to 4.00 (applies instantly to existing critters).
+The old "Use 3D models" setting is replaced by the look option; your other settings are kept.

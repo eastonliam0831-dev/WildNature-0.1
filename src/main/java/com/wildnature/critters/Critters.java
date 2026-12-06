@@ -120,7 +120,7 @@ public final class Critters {
     private static int nextEntityId = 0x3F000000;   // far above any id a server will hand out
     private static ClientLevel lastLevel = null;
 
-    private static boolean useModels() { return WNConfig.I.useModels && !modelsFailed; }
+    private static boolean useModels() { return WNConfig.I.critterLook == WNConfig.CritterLook.MODELS_3D && !modelsFailed; }
 
     /** Creates and adds the client-only entity for a critter. Falls back to particles if anything goes wrong. */
     private static void attachEntity(C k, WNConfig c) {
@@ -157,6 +157,13 @@ public final class Critters {
     private static void sync(C k) {
         CritterEntity e = k.ent;
         if (e == null) return;
+        // apply the size slider live to critters that already exist
+        float want = Mth.clamp(SCALE.getOrDefault(k.d.id(), 0.5f) * (float) WNConfig.I.critterSize, 0.0625f, 16f);
+        if (Math.abs(want - k.scale) > 0.001f) {
+            k.scale = want;
+            AttributeInstance sa = e.getAttribute(Attributes.SCALE);
+            if (sa != null) sa.setBaseValue(want);
+        }
         boolean flier = k.d.style() == Style.FLY_FLOWER || k.d.style() == Style.FLY_WATER || k.d.style() == Style.FLY_FLOAT;
         e.setPos(k.x, k.y - (flier ? 0.14 * k.scale : 0.0), k.z);
         float yaw = (float) Math.toDegrees(Math.atan2(-k.hx, k.hz));
@@ -240,6 +247,17 @@ public final class Critters {
                 discard(k);
                 it.remove();
                 continue;
+            }
+            // live updates: switching 3D/2D or changing the size applies to critters that already exist
+            if (useModels() && k.ent == null) attachEntity(k, c);
+            else if (!useModels() && k.ent != null) discard(k);
+            if (k.ent != null) {
+                float want = Mth.clamp(SCALE.getOrDefault(k.d.id(), 0.5f) * (float) c.critterSize, 0.0625f, 16f);
+                if (Math.abs(want - k.scale) > 0.005f) {
+                    k.scale = want;
+                    AttributeInstance sa = k.ent.getAttribute(Attributes.SCALE);
+                    if (sa != null) sa.setBaseValue(want);
+                }
             }
             double ox = k.x, oz = k.z;
             behave(k, sc.speed * k.d.speed() * global, dt, c);
@@ -398,7 +416,7 @@ public final class Critters {
 
     // ------------------------------------------------------------------ drawing
     private static DustParticleOptions dust(int rgb, double size) {
-        return new DustParticleOptions(rgb, (float) Math.max(0.2, Math.min(4.0, size)));
+        return new DustParticleOptions(rgb, (float) Math.max(0.1, Math.min(4.0, size)));
     }
 
     /** Body dot, accent dot behind it, and a wing pair across the direction of travel. flap in 0..1. */
@@ -412,7 +430,7 @@ public final class Critters {
             }
             return;
         }
-        double base = Math.max(0.5, d.size() * SIZE_BOOST * c.critterSize);
+        double base = Math.max(0.15, d.size() * SIZE_BOOST * c.critterSize);
         if (d.glow() && d.style() == Style.FLY_FLOAT) {
             Budget.emit(ParticleTypes.FIREFLY, k.x, k.y, k.z, 0, 0, 0);
             Budget.emit(dust(0xCCFF66, base * 0.9), k.x, k.y, k.z, 0, 0, 0);
