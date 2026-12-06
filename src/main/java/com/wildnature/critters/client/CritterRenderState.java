@@ -7,4 +7,5 @@ public class CritterRenderState extends LivingEntityRenderState {
     public CritterPlan plan = CritterPlan.BUTTERFLY;
     public String species = "";
     public boolean moving, flying, hasWings;
+    public int frame;
 }

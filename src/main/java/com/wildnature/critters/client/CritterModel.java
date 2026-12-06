@@ -26,7 +26,7 @@ public class CritterModel extends EntityModel<CritterRenderState> {
     private static final String[] NAMES = {
             "body", "head", "abdomen", "antL", "antR", "wingL", "wingR", "wing2L", "wing2R", "legL", "legR",
             "seg0", "seg1", "seg2", "seg3", "seg4", "eyeL", "eyeR",
-            "legL1", "legL2", "legL3", "legL4", "legR1", "legR2", "legR3", "legR4"
+            "legL1", "legL2", "legL3", "legL4", "legR1", "legR2", "legR3", "legR4", "sprite"
     };
     private static final float[] SPIDER_BASE = {0.7f, 0.25f, -0.25f, -0.7f};
 
@@ -120,6 +120,10 @@ public class CritterModel extends EntityModel<CritterRenderState> {
                 box(r, "wingL", WING, 0, -0.15f, 0, 1.8f, 0.3f, 6f, 0.8f, 19.4f, -1f);
                 box(r, "wingR", WING, -1.8f, -0.15f, 0, 1.8f, 0.3f, 6f, -0.8f, 19.4f, -1f);
             }
+            case SPRITE -> {
+                // one very thin 16x16 quad; the picture is the front face, the back face is left transparent
+                box(r, "sprite", BODY, -8f, -8f, -0.01f, 16f, 16f, 0.02f, 0, 16, 0);
+            }
             case SNAIL -> {
                 box(r, "body", BODY, -1.6f, -1.2f, -5f, 3.2f, 2.4f, 9f, 0, 22.8f, 0);
                 box(r, "antL", LEG, 0, -3f, 0, 0.4f, 3f, 0.4f, 0.8f, 21.8f, -5f, -0.3f, 0, 0.2f);
@@ -127,7 +131,7 @@ public class CritterModel extends EntityModel<CritterRenderState> {
                 box(r, "abdomen", ACC, -2.5f, -5.5f, -2f, 5f, 5.5f, 5f, 0, 22, 1f);
             }
         }
-        return LayerDefinition.create(mesh, 64, 32);
+        return plan == CritterPlan.SPRITE ? LayerDefinition.create(mesh, 32, 16) : LayerDefinition.create(mesh, 64, 32);
     }
 
     // ---------------------------------------------------------------- animation

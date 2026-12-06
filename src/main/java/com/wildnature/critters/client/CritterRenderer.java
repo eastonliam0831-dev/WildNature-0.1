@@ -29,11 +29,17 @@ public class CritterRenderer extends MobRenderer<CritterEntity, CritterRenderSta
         state.moving = entity.moving;
         state.flying = entity.airborne;
         state.hasWings = entity.hasWings;
+        state.frame = (entity.tickCount / 3) & 1;
     }
 
     @Override
     public Identifier getTextureLocation(CritterRenderState state) {
-        return TEXTURES.computeIfAbsent(state.species,
+        String key = state.species;
+        if (state.plan == com.wildnature.critters.entity.CritterPlan.SPRITE) {
+            int f = (state.moving || state.flying) ? state.frame : 0;   // two-frame animation while active
+            key = state.species + "_2d" + f;
+        }
+        return TEXTURES.computeIfAbsent(key,
                 id -> Identifier.fromNamespaceAndPath("wildnature", "textures/entity/critter/" + id + ".png"));
     }
 }

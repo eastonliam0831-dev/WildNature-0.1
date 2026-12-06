@@ -31,7 +31,7 @@ public final class WNConfig {
 
     public enum Season { AUTO, SPRING, SUMMER, AUTUMN, WINTER }
     public enum TimeMode { DAY, NIGHT, BOTH }
-    public enum CritterLook { MODELS_3D, PARTICLES_2D }
+    public enum CritterLook { MODELS_3D, SPRITES_2D, PARTICLES }
 
     public static final class SpeciesConfig {
         public boolean enabled = true;
@@ -136,7 +136,7 @@ public final class WNConfig {
     @Opt(cat = "addon", name = "Critters may appear in any biome") public boolean relaxedHabitat = true;
     @Opt(cat = "addon", name = "Global critter speed", min = 0.25, max = 3, step = 0.05) public double critterSpeed = 1.0;
     @Opt(cat = "addon", name = "Critter size", min = 0.1, max = 4, step = 0.05) public double critterSize = 1.0;
-    @Opt(cat = "addon", name = "Critter look (3D / 2D)") public CritterLook critterLook = CritterLook.MODELS_3D;
+    @Opt(cat = "addon", name = "Critter look (3D / 2D images / particles)") public CritterLook critterLook = CritterLook.MODELS_3D;
     @Opt(cat = "addon", name = "Fewer critters if Cosy Critters is installed") public boolean reduceWithCosyCritters = true;
     @Opt(cat = "addon", name = "Cosy Critters overlap %", min = 10, max = 100) public int cosyOverlapPercent = 60;
 
@@ -182,6 +182,7 @@ public final class WNConfig {
             System.err.println("[WildNature] Could not read config, using defaults: " + e);
         }
         if (I.species == null) I.species = new LinkedHashMap<>();
+        if (I.critterLook == null) I.critterLook = CritterLook.MODELS_3D;   // older config values
         if (I.season == null) I.season = Season.AUTO;
         save();
     }

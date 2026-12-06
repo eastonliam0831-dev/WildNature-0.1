@@ -120,13 +120,19 @@ public final class Critters {
     private static int nextEntityId = 0x3F000000;   // far above any id a server will hand out
     private static ClientLevel lastLevel = null;
 
-    private static boolean useModels() { return WNConfig.I.critterLook == WNConfig.CritterLook.MODELS_3D && !modelsFailed; }
+    /** True when critters are drawn as entities (3D models or 2D pictures) rather than particles. */
+    private static boolean useModels() { return WNConfig.I.critterLook != WNConfig.CritterLook.PARTICLES && !modelsFailed; }
+
+    private static CritterPlan wantPlan(Def d) {
+        if (WNConfig.I.critterLook == WNConfig.CritterLook.SPRITES_2D) return CritterPlan.SPRITE;
+        return PLAN.getOrDefault(d.id(), CritterPlan.BEETLE);
+    }
 
     /** Creates and adds the client-only entity for a critter. Falls back to particles if anything goes wrong. */
     private static void attachEntity(C k, WNConfig c) {
         if (!useModels()) return;
         try {
-            CritterPlan plan = PLAN.getOrDefault(k.d.id(), CritterPlan.BEETLE);
+            CritterPlan plan = wantPlan(k.d);
             CritterEntity e = new CritterEntity(CritterTypes.type(plan), Env.level);
             e.setId(nextEntityId++);
             e.speciesId = k.d.id();
@@ -165,8 +171,13 @@ public final class Critters {
             if (sa != null) sa.setBaseValue(want);
         }
         boolean flier = k.d.style() == Style.FLY_FLOWER || k.d.style() == Style.FLY_WATER || k.d.style() == Style.FLY_FLOAT;
-        e.setPos(k.x, k.y - (flier ? 0.14 * k.scale : 0.0), k.z);
-        float yaw = (float) Math.toDegrees(Math.atan2(-k.hx, k.hz));
+        boolean sprite = e.plan == CritterPlan.SPRITE;
+        // a sprite's picture is 1 block tall at scale 1, centred half a block above its feet
+        double drop = sprite ? (flier ? 0.5 * k.scale : 0.0) : (flier ? 0.14 * k.scale : 0.0);
+        e.setPos(k.x, k.y - drop, k.z);
+        float yaw = sprite
+                ? (float) Math.toDegrees(Math.atan2(-(Env.px - k.x), Env.pz - k.z))   // 2D pictures face the player
+                : (float) Math.toDegrees(Math.atan2(-k.hx, k.hz));
         e.setYRot(yaw);
         e.setYBodyRot(yaw);
         e.setYHeadRot(yaw);
@@ -249,8 +260,11 @@ public final class Critters {
                 continue;
             }
             // live updates: switching 3D/2D or changing the size applies to critters that already exist
-            if (useModels() && k.ent == null) attachEntity(k, c);
-            else if (!useModels() && k.ent != null) discard(k);
+            if (useModels()) {
+                if (k.ent == null || k.ent.plan != wantPlan(k.d)) { discard(k); attachEntity(k, c); }
+            } else if (k.ent != null) {
+                discard(k);
+            }
             if (k.ent != null) {
                 float want = Mth.clamp(SCALE.getOrDefault(k.d.id(), 0.5f) * (float) c.critterSize, 0.0625f, 16f);
                 if (Math.abs(want - k.scale) > 0.005f) {
