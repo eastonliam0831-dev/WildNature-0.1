@@ -1,8 +1,13 @@
-# WildNature critter fix + 6 new critters (drop-in)
+# WildNature 3D critters (drop-in)
 
-Copy these 3 files over the same paths in your repo (replace when asked):
-- src/main/java/com/wildnature/critters/Critters.java
-- src/main/java/com/wildnature/config/WNConfig.java
-- src/main/java/com/wildnature/gui/WildNatureScreen.java   (includes the earlier moss/vine menu)
+Merge the `src` folder into your repo (replace files when asked):
 
-Commit and let GitHub Actions rebuild. Your existing wildnature.json keeps working; new settings use their defaults.
+NEW   src/main/java/com/wildnature/critters/entity/*   (CritterEntity, CritterTypes, CritterPlan, CritterMain)
+NEW   src/main/java/com/wildnature/critters/client/*   (CritterModel, CritterRenderer, CritterRenderState, CritterClient)
+NEW   src/main/resources/assets/wildnature/textures/entity/critter/*.png   (26 textures)
+REPLACE src/main/java/com/wildnature/critters/Critters.java
+REPLACE src/main/java/com/wildnature/config/WNConfig.java
+REPLACE src/main/java/com/wildnature/WildNatureClient.java
+REPLACE src/main/resources/fabric.mod.json
+
+The menu files from the earlier zips stay as they are. If anything fails to compile, send me the Actions error log.

@@ -8,6 +8,7 @@
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
+    "main": ["com.wildnature.critters.entity.CritterMain"],
     "client": ["com.wildnature.WildNatureClient"],
     "modmenu": ["com.wildnature.gui.WildNatureModMenu"]
   },

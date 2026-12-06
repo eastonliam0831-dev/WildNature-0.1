@@ -3,20 +3,30 @@ package com.wildnature.critters;
 import com.wildnature.config.WNConfig;
 import com.wildnature.config.WNConfig.SpeciesConfig;
 import com.wildnature.config.WNConfig.TimeMode;
+import com.wildnature.critters.entity.CritterEntity;
+import com.wildnature.critters.entity.CritterPlan;
+import com.wildnature.critters.entity.CritterTypes;
 import com.wildnature.fx.Budget;
 import com.wildnature.fx.Env;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Iterator;
 import java.util.List;
 import java.util.function.Predicate;
@@ -83,6 +93,80 @@ public final class Critters {
         add("centipede", "Centipede", 0x8B3A1E, 0xC96A3A, 0, 0.3f, Style.CRAWL, N, 3, 0.25, false, false, false, false, false, notFrozen());
     }
 
+
+    // ---- 3D model data: body plan and size for every species -------------------------------------------------
+    private static final Map<String, CritterPlan> PLAN = new HashMap<>();
+    private static final Map<String, Float> SCALE = new HashMap<>();
+    private static void model(String id, CritterPlan plan, float scale) { PLAN.put(id, plan); SCALE.put(id, scale); }
+    static {
+        model("monarch", CritterPlan.BUTTERFLY, 0.55f);   model("blue_butterfly", CritterPlan.BUTTERFLY, 0.5f);
+        model("yellow_butterfly", CritterPlan.BUTTERFLY, 0.5f); model("moth", CritterPlan.BUTTERFLY, 0.45f);
+        model("luna_moth", CritterPlan.BUTTERFLY, 0.7f);
+        model("honeybee", CritterPlan.BEE, 0.45f);        model("bumblebee", CritterPlan.BEE, 0.6f);
+        model("dragonfly", CritterPlan.DRAGONFLY, 0.6f);  model("damselfly", CritterPlan.DRAGONFLY, 0.4f);
+        model("firefly", CritterPlan.BEETLE, 0.45f);      model("ladybug", CritterPlan.BEETLE, 0.35f);
+        model("ant", CritterPlan.BEETLE, 0.2f);           model("beetle", CritterPlan.BEETLE, 0.5f);
+        model("cicada", CritterPlan.BEETLE, 0.7f);
+        model("caterpillar", CritterPlan.CRAWLER, 0.45f); model("centipede", CritterPlan.CRAWLER, 0.7f);
+        model("earthworm", CritterPlan.CRAWLER, 0.5f);    model("shrimp", CritterPlan.CRAWLER, 0.4f);
+        model("mantis", CritterPlan.CRAWLER, 0.7f);       model("glowworm", CritterPlan.CRAWLER, 0.35f);
+        model("garden_spider", CritterPlan.SPIDER, 0.5f); model("water_strider", CritterPlan.SPIDER, 0.45f);
+        model("tree_frog", CritterPlan.HOPPER, 0.9f);     model("grasshopper", CritterPlan.HOPPER, 0.45f);
+        model("cricket", CritterPlan.HOPPER, 0.35f);
+        model("snail", CritterPlan.SNAIL, 0.5f);
+    }
+
+    private static boolean modelsFailed = false;
+    private static int nextEntityId = 0x3F000000;   // far above any id a server will hand out
+    private static ClientLevel lastLevel = null;
+
+    private static boolean useModels() { return WNConfig.I.useModels && !modelsFailed; }
+
+    /** Creates and adds the client-only entity for a critter. Falls back to particles if anything goes wrong. */
+    private static void attachEntity(C k, WNConfig c) {
+        if (!useModels()) return;
+        try {
+            CritterPlan plan = PLAN.getOrDefault(k.d.id(), CritterPlan.BEETLE);
+            CritterEntity e = new CritterEntity(CritterTypes.type(plan), Env.level);
+            e.setId(nextEntityId++);
+            e.speciesId = k.d.id();
+            e.plan = plan;
+            e.hasWings = k.d.wing() != 0;
+            k.scale = Mth.clamp(SCALE.getOrDefault(k.d.id(), 0.5f) * (float) c.critterSize, 0.0625f, 16f);
+            AttributeInstance sc = e.getAttribute(Attributes.SCALE);
+            if (sc != null) sc.setBaseValue(k.scale);
+            e.setPos(k.x, k.y, k.z);
+            e.xo = k.x; e.yo = k.y; e.zo = k.z;
+            Env.level.addEntity(e);
+            k.ent = e;
+            sync(k);
+        } catch (Throwable t) {
+            modelsFailed = true;
+            System.err.println("[WildNature] 3D critter models unavailable, using particles instead: " + t);
+        }
+    }
+
+    private static void discard(C k) {
+        if (k.ent != null && Env.level != null && Env.level == lastLevel) {
+            try { Env.level.removeEntity(k.ent.getId(), Entity.RemovalReason.DISCARDED); } catch (Throwable ignored) { }
+        }
+        k.ent = null;
+    }
+
+    /** Copies simulation state onto the entity so it is drawn in the right place, facing the right way. */
+    private static void sync(C k) {
+        CritterEntity e = k.ent;
+        if (e == null) return;
+        boolean flier = k.d.style() == Style.FLY_FLOWER || k.d.style() == Style.FLY_WATER || k.d.style() == Style.FLY_FLOAT;
+        e.setPos(k.x, k.y - (flier ? 0.14 * k.scale : 0.0), k.z);
+        float yaw = (float) Math.toDegrees(Math.atan2(-k.hx, k.hz));
+        e.setYRot(yaw);
+        e.setYBodyRot(yaw);
+        e.setYHeadRot(yaw);
+        e.moving = k.d.style() != Style.GLOW_CAVE && k.state != REST;
+        e.airborne = flier ? k.state != REST : (k.d.style() == Style.HOP && k.state == AIR);
+    }
+
     /** True if a Cosy Critters mod is installed (id is checked loosely, since the id is not guaranteed). */
     public static boolean cosyCrittersLoaded() {
         return FabricLoader.getInstance().getAllMods().stream().anyMatch(m -> {
@@ -104,13 +188,18 @@ public final class Critters {
         Def d; double x, y, z, tx, ty, tz, vx, vy, vz, phase, ax, ay, az, hx = 1, hz = 0;
         int state, timer, life;
         boolean landing, force;
+        CritterEntity ent;
+        float scale = 0.5f;
     }
     private static final int MOVE = 0, REST = 1, AIR = 2;
     private static final List<C> LIST = new ArrayList<>();
     /** Particles are tiny at their natural size; this makes critters easy to spot. */
     private static final double SIZE_BOOST = 2.4;
 
-    public static void clear() { LIST.clear(); }
+    public static void clear() {
+        for (C k : LIST) discard(k);
+        LIST.clear();
+    }
     public static int activeCount() { return LIST.size(); }
 
     private static boolean rainOk(Def d) {
@@ -125,8 +214,13 @@ public final class Critters {
 
     public static void tick() {
         WNConfig c = WNConfig.I;
-        if (!c.enabled || !c.crittersEnabled || !Env.overworld) { LIST.clear(); return; }
-        int dt = Math.max(1, c.updateInterval);
+        if (Env.level != lastLevel) {          // joined another world: old entities are already gone with it
+            LIST.clear();
+            lastLevel = Env.level;
+        }
+        if (!c.enabled || !c.crittersEnabled || !Env.overworld) { clear(); return; }
+        // models are updated every tick for smooth motion; particle mode keeps the performance interval
+        int dt = useModels() ? 1 : Math.max(1, c.updateInterval);
         if (Env.tick % dt != 0) return;
 
         double global = c.critterSpeed * dt;
@@ -143,18 +237,20 @@ public final class Critters {
             }
             k.life -= dt * drain;
             if (!sc.enabled || k.life <= 0 || dx * dx + dz * dz > Math.pow(c.critterRadius + 8, 2)) {
+                discard(k);
                 it.remove();
                 continue;
             }
             double ox = k.x, oz = k.z;
-            behave(k, sc.speed * global, dt, c);
+            behave(k, sc.speed * k.d.speed() * global, dt, c);
             double mx = k.x - ox, mz = k.z - oz, len = Math.sqrt(mx * mx + mz * mz);
             if (len > 1e-4) { k.hx = mx / len; k.hz = mz / len; }
+            sync(k);
             counts[DEFS.indexOf(k.d)]++;
         }
 
         // spawn: several quick attempts while the population is thin so critters appear soon after you arrive
-        int attempts = LIST.size() < 8 ? 3 : 1;
+        int attempts = (Env.tick % 4 != 0) ? 0 : (LIST.size() < 8 ? 3 : 1);
         for (int a = 0; a < attempts; a++) {
             if (Env.rng.nextDouble() >= c.critterSpawnRate / 100.0 * 0.8) continue;
             Def d = DEFS.get(Env.rng.nextInt(DEFS.size()));
@@ -263,6 +359,7 @@ public final class Critters {
         }
         k.ax = k.x; k.ay = k.y; k.az = k.z; k.tx = k.x; k.ty = k.y; k.tz = k.z;
         LIST.add(k);
+        attachEntity(k, c);
         return true;
     }
 
@@ -307,6 +404,14 @@ public final class Critters {
     /** Body dot, accent dot behind it, and a wing pair across the direction of travel. flap in 0..1. */
     private static void emit(C k, double flap, WNConfig c) {
         Def d = k.d;
+        if (k.ent != null) {
+            // the model is the creature; only light-emitting species add a glow particle
+            if (d.glow()) {
+                if (d.style() == Style.FLY_FLOAT) Budget.emit(ParticleTypes.FIREFLY, k.x, k.y, k.z, 0, 0, 0);
+                else Budget.emit(dust(d.color(), 0.6), k.x, k.y, k.z, 0, 0, 0);
+            }
+            return;
+        }
         double base = Math.max(0.5, d.size() * SIZE_BOOST * c.critterSize);
         if (d.glow() && d.style() == Style.FLY_FLOAT) {
             Budget.emit(ParticleTypes.FIREFLY, k.x, k.y, k.z, 0, 0, 0);

@@ -2,6 +2,7 @@ package com.wildnature;
 
 import com.wildnature.config.WNConfig;
 import com.wildnature.critters.Critters;
+import com.wildnature.critters.client.CritterClient;
 import com.wildnature.fx.Budget;
 import com.wildnature.fx.Env;
 import com.wildnature.fx.Nature;
@@ -18,6 +19,7 @@ public final class WildNatureClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        CritterClient.init();   // model layers and renderers for the 3D critters
         WNConfig.load();
         for (Critters.Def d : Critters.DEFS) Critters.cfg(d);   // make sure every species has a config entry
         WNConfig.save();
